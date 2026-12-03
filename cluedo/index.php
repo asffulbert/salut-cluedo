@@ -21,7 +21,7 @@ if (isset($_GET['recommencer'])) {
     $_SESSION['nb_visites'] = 1;
     $_SESSION['nb_hypotheses'] = 0;
     $_SESSION['derniere_piece_hypothese'] = "";
-}
+
 if (!isset($_SESSION['nb_visites'])) {
     $_SESSION['nb_visites'] = 1;
 }
