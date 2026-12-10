@@ -1,6 +1,6 @@
 <?php
 // Fichier pour commencer une nouvelle partie
-// Fait par un etudiant BTS SIO 1ere annee
+
 
 session_start();
 
