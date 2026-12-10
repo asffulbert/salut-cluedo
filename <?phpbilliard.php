@@ -45,7 +45,7 @@ if (isset($_GET["index "])) {
  echo $_GET["billard"];
 
 }
-if ($_GET["page"]="billiard"){
+if ($_GET["page"]=="billiard"){
     include "?php.php";
 }
 if ($_GET["page"]="billiard"){
