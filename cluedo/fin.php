@@ -1,9 +1,9 @@
 <?php
 // Page de fin de partie avec recapitulatif
 // Reprise du message de __php.php : "felicitation vous avez finit le jeu"
-// Fait par un eleve de BTS SIO 1ere annee
 
-session_start();
+
+session_start(); //permet conserver les donne d'apres vu sur internet
 
 if (!isset($_SESSION['crime_perso'])) {
     header('Location: cluedo.html');
