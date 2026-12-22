@@ -1,122 +1,67 @@
 <?php
-// Fichier pour commencer une nouvelle partie
-
-
 session_start();
 
-$bdd_fichier = 'cluedo.db';
-$sqlite = new SQLite3($bdd_fichier);
+$sqlite = new SQLite3('cluedo.db');
 
-// Si le formulaire a ete envoye en POST, on initialise la partie
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['id_perso'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id_perso'])) {
+    $id_choisi = filter_input(INPUT_POST, 'id_perso', FILTER_VALIDATE_INT);
+    $requete = $sqlite->prepare('SELECT id_personnage, nom_personnage, couleur FROM personnages WHERE id_personnage = :id');
+    $requete->bindValue(':id', $id_choisi, SQLITE3_INTEGER);
+    $joueur = $requete->execute()->fetchArray(SQLITE3_ASSOC);
 
-    // On recupere les infos du personnage choisi par le joueur
-    $id_choisi = (int)$_POST['id_perso'];
-    $req = $sqlite->prepare('SELECT nom_personnage, couleur FROM personnages WHERE id_personnage = :id');
-    $req->bindValue(':id', $id_choisi, SQLITE3_INTEGER);
-    $res = $req->execute();
-    $perso_choisi = $res->fetchArray(SQLITE3_ASSOC);
+    if ($joueur) {
+        $_SESSION['joueur_perso'] = $joueur['nom_personnage'];
+        $_SESSION['joueur_couleur'] = $joueur['couleur'];
 
-    $_SESSION['joueur_perso'] = $perso_choisi['nom_personnage'];
-    $_SESSION['joueur_couleur'] = $perso_choisi['couleur'];
+        $personnages = array();
+        $result = $sqlite->query('SELECT id_personnage, nom_personnage FROM personnages');
+        while ($ligne = $result->fetchArray(SQLITE3_ASSOC)) $personnages[] = $ligne;
+        $_SESSION['secret_perso'] = $personnages[array_rand($personnages)];
 
-    // 1. Tirage aleatoire d un personnage (le meurtrier)
-    $req_persos = $sqlite->query('SELECT id_personnage, nom_personnage FROM personnages');
-    $tableau_persos = array();
-    while ($ligne = $req_persos->fetchArray(SQLITE3_ASSOC)) {
-        $tableau_persos[] = $ligne;
+        $armes = array();
+        $result = $sqlite->query('SELECT id_arme, nom_arme FROM armes');
+        while ($ligne = $result->fetchArray(SQLITE3_ASSOC)) $armes[] = $ligne;
+        $_SESSION['secret_arme'] = $armes[array_rand($armes)];
+
+        $pieces = array();
+        $result = $sqlite->query('SELECT id_piece, nom_piece FROM pieces');
+        while ($ligne = $result->fetchArray(SQLITE3_ASSOC)) $pieces[] = $ligne;
+        $_SESSION['secret_piece'] = $pieces[array_rand($pieces)];
+
+        $_SESSION['id_piece_actuelle'] = 6;
+        $_SESSION['piece_actuelle'] = 'Hall';
+        $_SESSION['nb_visites'] = 1;
+        $_SESSION['nb_hypotheses'] = 0;
+        $_SESSION['derniere_piece_hypothese'] = null;
+
+        header('Location: piece.php?id=6');
+        exit();
     }
-    $cle_hasard_p = array_rand($tableau_persos);
-    $_SESSION['secret_perso'] = $tableau_persos[$cle_hasard_p];
-
-    // 2. Tirage aleatoire d une arme (arme du crime)
-    $req_armes = $sqlite->query('SELECT id_arme, nom_arme FROM armes');
-    $tableau_armes = array();
-    while ($ligne = $req_armes->fetchArray(SQLITE3_ASSOC)) {
-        $tableau_armes[] = $ligne;
-    }
-    $cle_hasard_a = array_rand($tableau_armes);
-    $_SESSION['secret_arme'] = $tableau_armes[$cle_hasard_a];
-
-    // 3. Tirage aleatoire d une piece (lieu du crime)
-    $req_pieces = $sqlite->query('SELECT id_piece, nom_piece FROM pieces');
-    $tableau_pieces = array();
-    while ($ligne = $req_pieces->fetchArray(SQLITE3_ASSOC)) {
-        $tableau_pieces[] = $ligne;
-    }
-    $cle_hasard_pi = array_rand($tableau_pieces);
-    $_SESSION['secret_piece'] = $tableau_pieces[$cle_hasard_pi];
-
-    // Le joueur commence dans le Hall
-    $req_hall = $sqlite->prepare('SELECT id_piece, nom_piece FROM pieces WHERE nom_piece LIKE :nom');
-    $req_hall->bindValue(':nom', '%Hall%', SQLITE3_TEXT);
-    $res_hall = $req_hall->execute();
-    $hall = $res_hall->fetchArray(SQLITE3_ASSOC);
-
-    if ($hall) {
-        $_SESSION['id_piece_actuelle'] = $hall['id_piece'];
-    } else {
-        $_SESSION['id_piece_actuelle'] = $tableau_pieces[0]['id_piece'];
-    }
-
-    // Initialisation des compteurs et des messages
-    $_SESSION['nb_visites'] = 1;
-    $_SESSION['nb_hypotheses'] = 0;
-    $_SESSION['derniere_piece_hypothese'] = 0;
-    $_SESSION['message_indice'] = '';
-    $_SESSION['message_erreur'] = '';
-
-    // On ferme la bdd
-    $sqlite->close();
-
-    // Redirection vers la page de la piece
-    header('Location: piece.php');
-    exit();
 }
 
-// Si on est en GET, on affiche la page de choix du personnage
-$req_liste_persos = $sqlite->query('SELECT id_personnage, nom_personnage, couleur FROM personnages');
+$result = $sqlite->query('SELECT id_personnage, nom_personnage FROM personnages ORDER BY id_personnage');
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <title>Cluedo - Choix du personnage</title>
+    <meta charset="utf-8">
+    <title>Commencer une partie - Cluedo</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-    <div class="conteneur">
+    <main>
         <h1>Commencer une nouvelle partie</h1>
-
-        <div class="boite">
-            <h2>Sélectionnez votre personnage</h2>
-            <p>Veuillez choisir le personnage que vous allez incarner pour cette enquête :</p>
-
-            <form action="commencer.php" method="POST">
-                <p>
-                    <label for="id_perso">Personnage :</label>
-                    <select name="id_perso" id="id_perso">
-                        <?php
-                        while ($p = $req_liste_persos->fetchArray(SQLITE3_ASSOC)) {
-                            echo '<option value="' . $p['id_personnage'] . '">' . $p['nom_personnage'] . '</option>';
-                        }
-                        ?>
-                    </select>
-                </p>
-                <p>
-                    <button type="submit">Valider et commencer la partie</button>
-                </p>
-            </form>
-        </div>
-
-        <p>
-            <a href="index.html">Retour à la page d'accueil</a>
-        </p>
-    </div>
-
+        <form action="commencer.php" method="post">
+            <label for="id_perso">Votre personnage :</label>
+            <select id="id_perso" name="id_perso">
+                <?php while ($personnage = $result->fetchArray(SQLITE3_ASSOC)): ?>
+                    <option value="<?php echo (int)$personnage['id_personnage']; ?>"><?php echo htmlspecialchars($personnage['nom_personnage'], ENT_QUOTES, 'UTF-8'); ?></option>
+                <?php endwhile; ?>
+            </select>
+            <button type="submit">Commencer</button>
+        </form>
+        <p><a href="cluedo.html">Retour à l'accueil</a></p>
+    </main>
 </body>
 </html>
-<?php
-$sqlite->close();
-?>
+<?php $sqlite->close(); ?>

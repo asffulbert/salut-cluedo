@@ -1,1 +1,3 @@
-<?php include 'phpcuisinier.php'; ?>
+<?php
+header('Location: piece.php?id=2');
+exit();

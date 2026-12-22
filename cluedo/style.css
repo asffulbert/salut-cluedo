@@ -1,0 +1,6 @@
+body { max-width: 900px; margin: 0 auto; padding: 2rem; font-family: Arial, sans-serif; line-height: 1.5; }
+nav, form { display: flex; gap: 1rem; flex-wrap: wrap; }
+nav a, button { padding: 0.6rem 1rem; }
+select, button { min-height: 2.5rem; }
+form { max-width: 500px; }
+form label, form select { width: 100%; }

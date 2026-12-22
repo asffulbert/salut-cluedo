@@ -1,1 +1,3 @@
-<?php include 'phpbiblioteque.php'; ?>
+<?php
+header('Location: piece.php?id=3');
+exit();
